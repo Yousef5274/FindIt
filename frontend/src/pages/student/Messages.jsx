@@ -58,7 +58,11 @@ function ChatWindow({ id, onChange }) {
         const timer = setInterval(() => reload(true), 5000);
         return () => clearInterval(timer);
     }, [reload]);
-    useEffect(() => end.current?.scrollIntoView({ block: "end" }), [chat.data?.chat?.messages?.length]);
+    // Braces matter: newer browsers make scrollIntoView return a Promise, and an
+    // effect must return nothing or a clean-up function (else React crashes the page).
+    useEffect(() => {
+        end.current?.scrollIntoView({ block: "end" });
+    }, [chat.data?.chat?.messages?.length]);
 
     if (chat.loading) return <div className="chat-window"><Loading /></div>;
     if (chat.error) return <div className="chat-window"><ErrorNote error={chat.error} /></div>;
