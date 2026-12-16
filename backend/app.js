@@ -1,7 +1,9 @@
 // The Express application: security middleware, the 10 services, error handling.
 // server.js starts it; tests can import it without opening a port.
+const crypto = require("crypto");
 const express = require("express");
 const storage = require("./shared/storage");
+const { runJobsOnce } = require("./shared/jobs");
 const cors = require("cors");
 const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
@@ -17,7 +19,7 @@ const app = express();
 // SECURITY
 // =====================================
 
-app.set("trust proxy", 1); // behind Render's proxy: use the real client IP
+app.set("trust proxy", 1); // behind the host's proxy (Vercel): use the real client IP
 
 app.use(helmet({
     // the frontend (another origin) shows the uploaded photos
@@ -96,6 +98,25 @@ app.get("/api/health", async (req, res) => {
         databaseTime: result.rows[0].database_time,
         timestamp: new Date().toISOString()
     });
+});
+
+// =====================================
+// SCHEDULED JOBS (serverless hosting)
+// =====================================
+
+// Vercel's cron calls this once a day (vercel.json) with "Authorization: Bearer <CRON_SECRET>".
+// A long-running server (server.js) runs the jobs on timers instead.
+app.get("/api/cron/jobs", async (req, res) => {
+    const secret = process.env.CRON_SECRET || "";
+    const given = Buffer.from(req.get("authorization") || "");
+    const expected = Buffer.from(`Bearer ${secret}`);
+
+    if (!secret || given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
+        return res.status(401).json({ success: false, message: "Not allowed." });
+    }
+
+    const results = await runJobsOnce(services);
+    res.status(200).json({ success: results.every(job => job.ok), results });
 });
 
 // =====================================

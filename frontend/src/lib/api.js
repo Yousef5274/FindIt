@@ -50,7 +50,9 @@ export async function api(path, { method = "GET", body, form, query } = {}) {
         }
 
         const fieldErrors = data.errors?.map(e => e.msg || e.message).filter(Boolean);
-        throw new ApiError(response.status, data.message || fieldErrors?.[0] || "Something went wrong.", fieldErrors);
+        // 413 comes from the hosting itself (over 4.5 MB per request), without a JSON body
+        const fallback = response.status === 413 ? "The upload is too large. Use fewer or smaller photos." : "Something went wrong.";
+        throw new ApiError(response.status, data.message || fieldErrors?.[0] || fallback, fieldErrors);
     }
 
     return data;

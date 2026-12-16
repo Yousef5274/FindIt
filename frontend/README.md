@@ -3,7 +3,7 @@
 React 19 + Vite. It talks to the backend through `src/lib/api.js`. Set the backend address in `.env`:
 
 ```
-VITE_API_URL=http://localhost:5000/api      # deployed: https://<service>.onrender.com/api
+VITE_API_URL=http://localhost:5000/api      # deployed: https://<backend>.vercel.app/api
 ```
 
 ```

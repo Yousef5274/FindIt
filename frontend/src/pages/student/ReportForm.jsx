@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../lib/api.js";
+import { REQUEST_LIMIT, TOO_BIG_TOGETHER, shrinkAll, totalSize } from "../../lib/image.js";
 import { useApi } from "../../lib/useApi.js";
 import { ErrorNote } from "../../components/ui.jsx";
 import { BUILDINGS } from "./Find.jsx";
@@ -38,12 +39,14 @@ export default function ReportForm({ kind: fixedKind, onDone }) {
     const change = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
 
     const pick = async e => {
-        const files = Array.from(e.target.files || []);
+        const picked = Array.from(e.target.files || []);
         e.target.value = "";
         setError(null);
-        if (photos.length + files.length > 5) return setError({ message: "Up to 5 photos." });
-        if (files.some(f => !/^image\/(jpeg|png|webp)$/.test(f.type))) return setError({ message: "Photos must be JPG, PNG or WEBP." });
+        if (photos.length + picked.length > 5) return setError({ message: "Up to 5 photos." });
+        if (picked.some(f => !/^image\/(jpeg|png|webp)$/.test(f.type))) return setError({ message: "Photos must be JPG, PNG or WEBP." });
+        const files = await shrinkAll(picked);
         if (files.some(f => f.size > 5 * 1024 * 1024)) return setError({ message: "Each photo must be 5 MB or less." });
+        if (totalSize([...photos.map(p => p.file), ...files]) > REQUEST_LIMIT) return setError({ message: TOO_BIG_TOGETHER });
 
         const added = files.map(file => ({ file, preview: URL.createObjectURL(file), status: "checking" }));
         setPhotos(old => [...old, ...added]);
@@ -118,7 +121,7 @@ export default function ReportForm({ kind: fixedKind, onDone }) {
                     <div className="section-number">01</div>
                     <div className="report-section-content">
                         <h2>Photos</h2>
-                        <p className="section-description">{kind === "lost" ? "Optional, but a photo of the item (or one like it) improves matching." : "Required. Clear, bright photos; ID cards are blurred automatically."} Up to 5, 5 MB each.</p>
+                        <p className="section-description">{kind === "lost" ? "Optional, but a photo of the item (or one like it) improves matching." : "Required. Clear, bright photos; ID cards are blurred automatically."} Up to 5; large photos are made smaller before upload.</p>
                         <label className="upload-area">
                             <span className="upload-icon">↑</span>
                             <strong>Click to add photos</strong>

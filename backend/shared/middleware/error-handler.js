@@ -18,7 +18,7 @@ function errorHandler(error, req, res, next) {
     if (error instanceof multer.MulterError) {
         status = 400;
         message = error.code === "LIMIT_FILE_SIZE"
-            ? "Each image must be 5 MB or less."
+            ? "The file is too large (photos 5 MB, evidence 4 MB at most)."
             : error.code === "LIMIT_FILE_COUNT" || error.code === "LIMIT_UNEXPECTED_FILE"
                 ? "A report cannot contain more than 5 images."
                 : error.message;

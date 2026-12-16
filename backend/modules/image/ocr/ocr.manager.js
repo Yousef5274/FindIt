@@ -9,6 +9,7 @@ const os = require("os");
 const path = require("path");
 const ocrModel = require("./ocr.model");
 const storage = require("../../../shared/storage");
+const { runAfterResponse } = require("../../../shared/background");
 const { codes } = require("../../../shared/text");
 
 const TIMEOUT_MS = 30000;
@@ -86,15 +87,11 @@ function processInBackground(reportId, options = {}, then) {
         return;
     }
 
-    setImmediate(async () => {
-        try {
-            const read = await processReport(reportId, options);
+    runAfterResponse(`OCR for report ${reportId}`, async () => {
+        const read = await processReport(reportId, options);
 
-            if (read && then) {
-                await then(reportId);
-            }
-        } catch (error) {
-            console.error(`OCR failed for report ${reportId}:`, error.message);
+        if (read && then) {
+            await then(reportId);
         }
     });
 }

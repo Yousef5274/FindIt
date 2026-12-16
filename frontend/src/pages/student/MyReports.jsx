@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../lib/api.js";
+import { REQUEST_LIMIT, TOO_BIG_TOGETHER, shrinkAll, totalSize } from "../../lib/image.js";
 import { useAction, useApi } from "../../lib/useApi.js";
 import { Empty, ErrorNote, Loading, Modal, PageHeading, Photo, StatusPill, SuccessNote, formatDate, formatDateTime, timeRange } from "../../components/ui.jsx";
 
@@ -130,10 +131,15 @@ export function ReportDetail() {
     const done = async promise => { if (await promise) { setModal(null); view.reload(true); } };
 
     const addPhotos = async e => {
-        const data = new FormData();
-        Array.from(e.target.files || []).forEach(f => data.append("images", f));
+        const picked = Array.from(e.target.files || []);
         e.target.value = "";
-        await done(act.run(() => api(`/reports/${id}/images`, { method: "POST", form: data })));
+        await done(act.run(async () => {
+            const files = await shrinkAll(picked);
+            if (totalSize(files) > REQUEST_LIMIT) throw new Error(TOO_BIG_TOGETHER);
+            const data = new FormData();
+            files.forEach(f => data.append("images", f));
+            return api(`/reports/${id}/images`, { method: "POST", form: data });
+        }));
     };
 
     return (

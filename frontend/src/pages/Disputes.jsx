@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, blobUrl } from "../lib/api.js";
+import { shrinkImage } from "../lib/image.js";
 import { isSupervisor, useAuth } from "../lib/auth.jsx";
 import { useAction, useApi } from "../lib/useApi.js";
 import { Empty, ErrorNote, Loading, PageHeading, Photo, StatusPill, SuccessNote, formatDateTime } from "../components/ui.jsx";
@@ -75,10 +76,17 @@ export function DisputeDetail() {
 
     const upload = async e => {
         e.preventDefault();
-        const form = new FormData();
-        if (note) form.append("note", note);
-        if (file) form.append("file", file);
-        if (await act.run(() => api(`/disputes/${id}/evidence`, { method: "POST", form }))) {
+        const send = async () => {
+            const form = new FormData();
+            if (note) form.append("note", note);
+            if (file) {
+                const small = await shrinkImage(file); // PDFs are sent as they are
+                if (small.size > 4 * 1024 * 1024) throw new Error("The file must be 4 MB or less.");
+                form.append("file", small);
+            }
+            return api(`/disputes/${id}/evidence`, { method: "POST", form });
+        };
+        if (await act.run(send)) {
             setNote(""); setFile(null); e.target.reset(); view.reload(true);
         }
     };
@@ -108,7 +116,7 @@ export function DisputeDetail() {
                     {d.status === "open" && (
                         <form className="panel settings-form" onSubmit={upload}>
                             <h2>Add evidence</h2>
-                            <p className="muted">A purchase receipt, a photo of you with the item, a matching charger or box… (image or PDF, 5 MB).</p>
+                            <p className="muted">A purchase receipt, a photo of you with the item, a matching charger or box… (photo, or a PDF of 4 MB at most).</p>
                             <textarea rows={3} value={note} onChange={e => setNote(e.target.value)} placeholder="Describe your evidence" maxLength={1000} />
                             <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setFile(e.target.files[0] || null)} />
                             <button className="primary-button" disabled={act.busy || (!file && note.trim().length < 5)}>Upload evidence</button>

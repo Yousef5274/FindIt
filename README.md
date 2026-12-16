@@ -6,7 +6,7 @@ Students report lost or found items. Matching by photo and text alerts owners au
 A claimant proves ownership by describing a hidden detail, and the item changes hands
 by scanning QR codes at the security desk or a CCTV safe zone.
 
-**Live demo:** _frontend URL (Vercel)_ · **API:** _backend URL (Render)_/api/health
+**Live demo:** _frontend URL (Vercel)_ · **API:** _backend URL (Vercel)_/api/health
 <!-- fill these in after deploying, see DEPLOYMENT.md -->
 
 ## What each user can do
@@ -27,8 +27,8 @@ Each service has 4 components. Each component has a Controller (HTTP), a Manager
 and a Model (SQL). Services call each other only through the interface their `index.js` exports.
 
 ```
-React (Vercel) ──HTTPS/JSON──▶ Express API (Render) ──SSL──▶ PostgreSQL (Supabase)
-                                 └─ 10 services + background jobs
+React (Vercel) ──HTTPS/JSON──▶ Express API (Vercel function) ──SSL──▶ PostgreSQL (Supabase)
+                                 └─ 10 services; background jobs via a daily Vercel Cron
 ```
 
 | # | Service | Components | Owner |
@@ -61,13 +61,14 @@ See [backend/modules/README.md](backend/modules/README.md) for how a service is 
 | Frontend | React 19, Vite, React Router, qrcode |
 | Backend | Node.js 20+, Express 5, pg, bcryptjs, jsonwebtoken, express-validator, multer, sharp, tesseract.js (OCR), pdfkit |
 | Database | PostgreSQL on Supabase (23 tables; uploaded files stored in `stored_files`) |
-| Hosting | Vercel (frontend), Render (backend) |
+| Hosting | Vercel (frontend static site + backend serverless function, free plan) |
 
 ## Project layout
 
 ```
 backend/
-  app.js, server.js        Express app and start-up (with background jobs)
+  app.js, server.js        Express app; local server with background jobs on timers
+  api/index.js, vercel.json   Vercel entry point and config (daily cron for the jobs)
   modules/<service>/       the 10 services
   shared/                  database, errors, crypto, storage, middleware
   db/schema.sql            full schema for a new database
@@ -77,8 +78,7 @@ frontend/
   src/lib/                 API client, auth context, hooks
   src/components/          layout (role menus), UI kit, QR code + scanner
   src/pages/               student/, desk/, supervisor/, shared pages
-render.yaml                Render blueprint (backend)
-DEPLOYMENT.md              how to deploy
+DEPLOYMENT.md              how to deploy (two Vercel projects + Supabase)
 ```
 
 ## Run it locally

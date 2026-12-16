@@ -1,6 +1,6 @@
 -- =====================================================================
 -- FindIt migration 004 - uploaded files are kept in the database
--- Render's free servers lose their disk on every restart and redeploy, so
+-- Hosting disks are temporary (Vercel functions keep nothing between requests), so
 -- photos and dispute evidence are stored here instead of in backend/uploads.
 --   area 'public'    processed photos everyone may see (blurred if needed, FR 10.1)
 --   area 'original'  unblurred originals, security staff only (FR 10.3)

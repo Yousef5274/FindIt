@@ -1,5 +1,5 @@
 // File storage: uploaded photos and evidence are kept in the stored_files table
-// (migration 004), not on the server's disk, which Render wipes on every restart.
+// (migration 004), not on the server's disk, which is temporary on Vercel.
 //   area 'public'    processed photos, served at /uploads/reports/<name>
 //   area 'original'  unblurred originals, security staff only (FR 10.3)
 //   area 'evidence'  dispute evidence (FR 17.2)

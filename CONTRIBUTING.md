@@ -1,7 +1,7 @@
 # Working on FindIt
 
 Each team member works on their own branch, from their own GitHub account, and merges into
-`main` with a pull request. `main` is what Render and Vercel deploy, so only working code goes there.
+`main` with a pull request. `main` is what Vercel deploys, so only working code goes there.
 
 ## One-time setup (each member)
 
