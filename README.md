@@ -6,8 +6,8 @@ Students report lost or found items. Matching by photo and text alerts owners au
 A claimant proves ownership by describing a hidden detail, and the item changes hands
 by scanning QR codes at the security desk or a CCTV safe zone.
 
-**Live demo:** _frontend URL (Vercel)_ · **API:** _backend URL (Vercel)_/api/health
-<!-- fill these in after deploying, see DEPLOYMENT.md -->
+**Live demo:** https://findit-campus-sandy.vercel.app · **API:** https://findit-api-omega.vercel.app/api/health
+(Free Vercel plan: the first request after a quiet period can take a few seconds.)
 
 ## What each user can do
 
