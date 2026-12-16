@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Secrets: never commit real .env files (copy .env.example instead)
+.env
+.env.*
+!.env.example
+
+# Uploaded photos (stored in cloud storage when deployed)
+backend/uploads/
+
+# Build output
+dist/
+dist-ssr/
+build/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Local tool settings
+.claude/
+
+# Editor / OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

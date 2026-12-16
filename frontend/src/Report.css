@@ -1,0 +1,18 @@
+/* Report page styles are also included in App.css so the form stays visually consistent. */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+.report-page {
+    font-family: Inter, sans-serif;
+}
+
+.report-page button,
+.report-page input,
+.report-page select,
+.report-page textarea {
+    font: inherit;
+}
+
+.report-page button {
+    cursor: pointer;
+}
