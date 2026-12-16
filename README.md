@@ -9,6 +9,9 @@ by scanning QR codes at the security desk or a CCTV safe zone.
 **Live demo:** https://findit-campus-sandy.vercel.app · **API:** https://findit-api-omega.vercel.app/api/health
 (Free Vercel plan: the first request after a quiet period can take a few seconds.)
 
+**Clickable UI prototype:** https://claude.ai/artifact/7PANgFJNhHubSSnL7UaSuD
+(11 screens for the student, security officer and supervisor flows. Press Play on "1 · Sign in" and click through.)
+
 ## What each user can do
 
 | Student | Security officer | Security supervisor |
