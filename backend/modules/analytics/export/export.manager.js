@@ -1,6 +1,6 @@
 // Export Manager - implements IExport (FR 18.4).
 // Any analytics report as CSV or PDF (pdfkit).
-const PDFDocument = require("pdfkit");
+// pdfkit is loaded when a PDF is made, so a problem with it can only affect PDF exports.
 const recoveryManager = require("../recovery/recovery.manager");
 const hotspotManager = require("../hotspot/hotspot.manager");
 const ageingManager = require("../ageing/ageing.manager");
@@ -107,6 +107,7 @@ function pdfTable(doc, columns, rows) {
 // IExport.exportPdf(reportName) -> { fileName, content: Buffer }
 async function exportPdf(reportName, params = {}) {
     const data = await build(reportName, params);
+    const PDFDocument = require("pdfkit");
     const doc = new PDFDocument({ size: "A4", margin: 40, info: { Title: `FindIt - ${data.title}` } });
     const chunks = [];
     doc.on("data", chunk => chunks.push(chunk));
