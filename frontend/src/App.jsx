@@ -8,6 +8,7 @@ import { useAuth } from "./lib/auth.jsx";
 import Layout from "./components/Layout.jsx";
 import { Loading } from "./components/ui.jsx";
 import Login from "./pages/Login.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
 import Home from "./pages/student/Home.jsx";
 import { FindItems, ItemDetail } from "./pages/student/Find.jsx";
 import ReportForm from "./pages/student/ReportForm.jsx";
@@ -49,6 +50,7 @@ export default function App() {
     return (
         <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
 
             <Route element={<RequireUser />}>
                 <Route element={<Layout />}>

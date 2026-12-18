@@ -56,7 +56,52 @@ export function DeskHome() {
                     ))}
                 </section>
             </div>
+
+            <ResetCodePanel />
         </div>
+    );
+}
+
+// "Forgot password" at the desk: after checking the student's ID card, the officer
+// creates a one-time code and reads it out. It is shown once and works 15 minutes.
+function ResetCodePanel() {
+    const { user } = useAuth();
+    const [email, setEmail] = useState("");
+    const [idChecked, setIdChecked] = useState(false);
+    const [issued, setIssued] = useState(null);
+    const act = useAction();
+
+    const create = async e => {
+        e.preventDefault();
+        const r = await act.run(() => api("/auth/reset-codes", { method: "POST", body: { email: email.trim() } }), null);
+        if (r) { setIssued(r); setEmail(""); setIdChecked(false); }
+    };
+
+    return (
+        <section className="panel">
+            <div className="section-heading"><h2>Password reset code</h2></div>
+            <p className="muted">
+                For a {isSupervisor(user) ? "student or staff member" : "student"} who forgot their password: check their ID card first,
+                then read the code out to them. They enter it on the sign-in page under “Forgot password?”.
+            </p>
+            <ErrorNote error={act.error} />
+            {issued ? (
+                <div className="note note-success" role="status">
+                    <p>Code for <b>{issued.user.fullName}</b> ({issued.user.email}, {issued.user.role}):</p>
+                    <p className="reset-code">{issued.code}</p>
+                    <p>Works until {formatDateTime(issued.expiresAt)} ({issued.minutes} minutes). It is shown only once.</p>
+                    <button className="small-outline" onClick={() => { setIssued(null); act.clear(); }}>Done</button>
+                </div>
+            ) : (
+                <form className="reset-form" onSubmit={create}>
+                    <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="their university email" required />
+                    <label className="check"><input type="checkbox" checked={idChecked} onChange={e => setIdChecked(e.target.checked)} /> I checked their university ID card</label>
+                    <button type="submit" className="primary-button small" disabled={!idChecked || !email.trim() || act.busy}>
+                        {act.busy ? "Creating…" : "Create reset code"}
+                    </button>
+                </form>
+            )}
+        </section>
     );
 }
 

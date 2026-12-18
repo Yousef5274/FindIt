@@ -1,6 +1,19 @@
 // Input rules for register and log in (FR 1.1).
 const { body } = require("express-validator");
 
+// The password rules for a new password (sign-up and "Forgot password").
+const strongPassword = field => body(field)
+    .notEmpty()
+    .withMessage("Password is required.")
+    .isLength({ min: 8 })
+    .withMessage("Password must contain at least 8 characters.")
+    .matches(/[A-Z]/)
+    .withMessage("Password must contain an uppercase letter.")
+    .matches(/[a-z]/)
+    .withMessage("Password must contain a lowercase letter.")
+    .matches(/[0-9]/)
+    .withMessage("Password must contain a number.");
+
 const registerValidator = [
     body("fullName")
         .trim()
@@ -17,17 +30,7 @@ const registerValidator = [
         .withMessage("Please provide a valid email.")
         .normalizeEmail(),
 
-    body("password")
-        .notEmpty()
-        .withMessage("Password is required.")
-        .isLength({ min: 8 })
-        .withMessage("Password must contain at least 8 characters.")
-        .matches(/[A-Z]/)
-        .withMessage("Password must contain an uppercase letter.")
-        .matches(/[a-z]/)
-        .withMessage("Password must contain a lowercase letter.")
-        .matches(/[0-9]/)
-        .withMessage("Password must contain a number."),
+    strongPassword("password"),
 
     body("phone")
         .optional({ checkFalsy: true })
@@ -57,6 +60,7 @@ const loginValidator = [
 ];
 
 module.exports = {
+    strongPassword,
     registerValidator,
     loginValidator
 };

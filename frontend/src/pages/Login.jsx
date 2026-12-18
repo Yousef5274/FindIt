@@ -1,6 +1,6 @@
 // Sign in / sign up with a university email (FR 1.1 - 1.4).
 import { useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth.jsx";
 import "../Login.css";
 
@@ -11,7 +11,8 @@ export default function Login() {
     const navigate = useNavigate();
     const location = useLocation();
     const [mode, setMode] = useState("signin");
-    const [form, setForm] = useState({ fullName: "", email: "", password: "", faculty: "" });
+    const [form, setForm] = useState({ fullName: "", email: location.state?.email || "", password: "", faculty: "" });
+    const notice = mode === "signin" ? location.state?.notice : null; // e.g. "Password changed."
     const [error, setError] = useState(null);
     const [busy, setBusy] = useState(false);
 
@@ -81,6 +82,8 @@ export default function Login() {
                         {mode === "signin" ? "Sign in with your university account to continue." : `Only university emails (…@${DOMAIN}) can sign up.`}
                     </p>
 
+                    {notice && <div className="note note-success" role="status">{notice}</div>}
+
                     <form onSubmit={submit}>
                         {mode === "register" && (
                             <>
@@ -96,6 +99,12 @@ export default function Login() {
 
                         <label htmlFor="password">Password</label>
                         <input id="password" name="password" type="password" value={form.password} onChange={change} placeholder={mode === "signin" ? "Enter your password" : "8+ characters, letters and numbers"} required minLength={mode === "signin" ? 1 : 8} autoComplete={mode === "signin" ? "current-password" : "new-password"} />
+
+                        {mode === "signin" && (
+                            <p className="forgot-link">
+                                <Link className="link-button" to="/forgot-password" state={{ email: form.email }}>Forgot password?</Link>
+                            </p>
+                        )}
 
                         {error && <div className="login-error" role="alert">{error}</div>}
 
