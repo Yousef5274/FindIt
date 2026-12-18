@@ -19,6 +19,7 @@ async function anonymiseUser(client, userId) {
              display_name = NULL,
              email = 'deleted-' || id || '@deleted.invalid',
              phone = NULL,
+             student_id = NULL,
              avatar_url = NULL,
              faculty = NULL,
              password_hash = '!',

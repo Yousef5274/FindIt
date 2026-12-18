@@ -69,7 +69,7 @@ export function Notifications() {
 export function Settings() {
     const { user, setUser, signOut, refresh } = useAuth();
     const navigate = useNavigate();
-    const [profile, setProfile] = useState({ displayName: user.display_name || "", faculty: user.faculty || "" });
+    const [profile, setProfile] = useState({ displayName: user.display_name || "", faculty: user.faculty || "", studentId: "" });
     const [alerts, setAlerts] = useState({ alertMode: user.alert_mode, dailyDigest: user.daily_digest });
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [password, setPassword] = useState("");
@@ -77,7 +77,12 @@ export function Settings() {
 
     const saveProfile = async e => {
         e.preventDefault();
-        if (await act.run(() => api("/auth/me", { method: "PATCH", body: profile }))) refresh();
+        const body = { displayName: profile.displayName, faculty: profile.faculty };
+        if (!user.student_id && profile.studentId.trim()) body.studentId = profile.studentId.trim();
+        if (await act.run(() => api("/auth/me", { method: "PATCH", body }))) {
+            setProfile(p => ({ ...p, studentId: "" }));
+            refresh();
+        }
     };
     const saveAlerts = async e => {
         e.preventDefault();
@@ -101,6 +106,17 @@ export function Settings() {
                     <p className="muted">Other students only ever see your first name and faculty.</p>
                     <label className="field"><span className="field-name">Display name</span><input value={profile.displayName} onChange={e => setProfile(p => ({ ...p, displayName: e.target.value }))} minLength={2} maxLength={50} required /></label>
                     <label className="field"><span className="field-name">Faculty</span><input value={profile.faculty} onChange={e => setProfile(p => ({ ...p, faculty: e.target.value }))} /></label>
+                    {user.role === "student" && (user.student_id ? (
+                        <label className="field"><span className="field-name">Student ID</span>
+                            <input value={user.student_id} readOnly disabled />
+                            <small className="field-hint">Used by “Forgot password?”. Only visible to you. To change it, ask the security desk.</small>
+                        </label>
+                    ) : (
+                        <label className="field"><span className="field-name">Student ID</span>
+                            <input value={profile.studentId} onChange={e => setProfile(p => ({ ...p, studentId: e.target.value }))} placeholder="The number on your student card" minLength={4} maxLength={20} pattern="[A-Za-z0-9-]{4,20}" title="4-20 letters, numbers or dashes" />
+                            <small className="field-hint">Save it once so you can reset a forgotten password. It cannot be changed later.</small>
+                        </label>
+                    ))}
                     <button className="primary-button" disabled={act.busy}>Save profile</button>
                 </form>
 

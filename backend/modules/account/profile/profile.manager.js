@@ -4,7 +4,8 @@ const profileModel = require("./profile.model");
 const governance = require("../../governance");
 const reward = require("../../reward");
 const { ifImplemented } = require("../../../shared/optional");
-const { badRequest, notFound } = require("../../../shared/errors");
+const { badRequest, conflict, notFound } = require("../../../shared/errors");
+const { STUDENT_ID } = require("../login/login.validator");
 
 const ALERT_MODES = ["push", "in_app", "email"];
 
@@ -67,18 +68,39 @@ async function editProfile(userId, body = {}) {
         changes.dailyDigest = body.dailyDigest;
     }
 
+    const before = await profileModel.findOwnProfile(userId);
+
+    // Student ID (used by "Forgot password"): saved once, then fixed.
+    if (body.studentId !== undefined && body.studentId !== null && String(body.studentId).trim() !== "") {
+        const studentId = String(body.studentId).trim().toUpperCase();
+
+        if (!STUDENT_ID.test(studentId)) {
+            throw badRequest("Student ID must be 4-20 letters, numbers or dashes.");
+        }
+
+        if (before?.student_id && before.student_id !== studentId) {
+            throw badRequest("Your student ID is already saved. To change it, ask the security desk.");
+        }
+
+        if (!before?.student_id) {
+            if (await profileModel.studentIdTaken(studentId, userId)) {
+                throw conflict("Another account already uses this student ID.");
+            }
+            changes.studentId = studentId;
+        }
+    }
+
     if (!Object.keys(changes).length) {
         throw badRequest("Nothing to update.");
     }
 
-    const before = await profileModel.findOwnProfile(userId);
     const after = await profileModel.updateProfile(userId, changes);
 
     if (!after) {
         throw notFound("User not found.");
     }
 
-    const fields = ["display_name", "faculty", "alert_mode", "daily_digest"];
+    const fields = ["display_name", "faculty", "alert_mode", "daily_digest", "student_id"];
     const pick = row => Object.fromEntries(fields.map(field => [field, row[field]]));
 
     await governance.audit.logAction({

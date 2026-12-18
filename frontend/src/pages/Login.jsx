@@ -1,6 +1,6 @@
 // Sign in / sign up with a university email (FR 1.1 - 1.4).
 import { useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth.jsx";
 import "../Login.css";
 
@@ -11,7 +11,8 @@ export default function Login() {
     const navigate = useNavigate();
     const location = useLocation();
     const [mode, setMode] = useState("signin");
-    const [form, setForm] = useState({ fullName: "", email: "", password: "", faculty: "" });
+    const [form, setForm] = useState({ fullName: "", email: location.state?.email || "", password: "", studentId: "", faculty: "" });
+    const notice = mode === "signin" ? location.state?.notice : null; // e.g. "Password changed."
     const [error, setError] = useState(null);
     const [busy, setBusy] = useState(false);
 
@@ -33,7 +34,7 @@ export default function Login() {
             if (mode === "signin") {
                 await signIn(form.email.trim(), form.password);
             } else {
-                await register({ fullName: form.fullName.trim(), email: form.email.trim(), password: form.password, faculty: form.faculty.trim() || undefined });
+                await register({ fullName: form.fullName.trim(), email: form.email.trim(), password: form.password, studentId: form.studentId.trim(), faculty: form.faculty.trim() || undefined });
             }
             navigate(location.state?.from || "/", { replace: true });
         } catch (err) {
@@ -81,11 +82,15 @@ export default function Login() {
                         {mode === "signin" ? "Sign in with your university account to continue." : `Only university emails (…@${DOMAIN}) can sign up.`}
                     </p>
 
+                    {notice && <div className="note note-success" role="status">{notice}</div>}
+
                     <form onSubmit={submit}>
                         {mode === "register" && (
                             <>
                                 <label htmlFor="fullName">Full name</label>
                                 <input id="fullName" name="fullName" value={form.fullName} onChange={change} placeholder="Sara Hassan" required minLength={3} autoComplete="name" />
+                                <label htmlFor="studentId">Student ID</label>
+                                <input id="studentId" name="studentId" value={form.studentId} onChange={change} placeholder="The number on your student card" required minLength={4} maxLength={20} pattern="[A-Za-z0-9-]{4,20}" title="4-20 letters, numbers or dashes" />
                                 <label htmlFor="faculty">Faculty (optional)</label>
                                 <input id="faculty" name="faculty" value={form.faculty} onChange={change} placeholder="Engineering" />
                             </>
@@ -96,6 +101,12 @@ export default function Login() {
 
                         <label htmlFor="password">Password</label>
                         <input id="password" name="password" type="password" value={form.password} onChange={change} placeholder={mode === "signin" ? "Enter your password" : "8+ characters, letters and numbers"} required minLength={mode === "signin" ? 1 : 8} autoComplete={mode === "signin" ? "current-password" : "new-password"} />
+
+                        {mode === "signin" && (
+                            <p className="forgot-link">
+                                <Link className="link-button" to="/forgot-password" state={{ email: form.email }}>Forgot password?</Link>
+                            </p>
+                        )}
 
                         {error && <div className="login-error" role="alert">{error}</div>}
 

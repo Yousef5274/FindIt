@@ -25,7 +25,7 @@ function withoutSecrets(user) {
 }
 
 // FR 1.1, 1.2 - new students only; staff roles are given by a supervisor (FR 20.1).
-async function register({ fullName, email, password, phone, faculty }) {
+async function register({ fullName, email, password, studentId, phone, faculty }) {
     if (!isUniversityEmail(email)) {
         throw badRequest(`Please use your university email (@${universityDomain()}).`);
     }
@@ -34,11 +34,16 @@ async function register({ fullName, email, password, phone, faculty }) {
         throw conflict("An account with this email already exists.");
     }
 
+    if (await loginModel.studentIdExists(studentId)) {
+        throw conflict("Another account already uses this student ID.");
+    }
+
     const user = await loginModel.createUser({
         fullName: fullName.trim(),
         displayName: fullName.trim().split(/\s+/)[0],
         email,
         passwordHash: await bcrypt.hash(password, 12),
+        studentId,
         phone,
         faculty
     });
@@ -131,9 +136,64 @@ async function logOut(user) {
     });
 }
 
+// "Forgot password" on the sign-in page: university email + student ID + new password.
+// Only student accounts with a saved student ID can use it. 5 wrong tries lock the
+// reset for 15 minutes. Unknown emails get the same answer as a wrong student ID.
+const RESET_MAX_FAILURES = 5;
+const RESET_LOCK_MINUTES = 15;
+const RESET_MISMATCH = "The email and student ID do not match a student account. " +
+    "If you never saved a student ID, ask the security desk.";
+
+async function resetForgottenPassword({ email, studentId, newPassword }, ipAddress) {
+    const account = await loginModel.findForReset(email);
+
+    if (account?.reset_locked) {
+        const minutes = Math.max(1, Math.ceil((new Date(account.reset_locked_until) - Date.now()) / 60000));
+        throw new HttpError(423, `Too many wrong tries. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`);
+    }
+
+    const canReset = account && account.role === "student" && account.is_active &&
+        !account.review_locked && !account.deletion_requested_at && account.student_id;
+
+    if (!canReset || account.student_id !== studentId) {
+        let failure = null;
+
+        if (account) {
+            failure = await loginModel.recordResetFailure(account.id, RESET_MAX_FAILURES, RESET_LOCK_MINUTES);
+        }
+
+        await governance.audit.logAction({
+            actorId: account?.id || null,
+            action: "auth.reset_failed",
+            entityType: "user",
+            entityId: account?.id || null,
+            details: account ? { reason: "student ID does not match" } : { email, reason: "unknown email" },
+            ipAddress
+        });
+
+        if (failure?.locked) {
+            throw new HttpError(423, `Too many wrong tries. Try again in ${RESET_LOCK_MINUTES} minutes.`);
+        }
+
+        throw badRequest(RESET_MISMATCH);
+    }
+
+    await loginModel.resetPassword(account.id, await bcrypt.hash(newPassword, 12));
+
+    await governance.audit.logAction({
+        actorId: account.id,
+        action: "auth.password_reset",
+        entityType: "user",
+        entityId: account.id,
+        details: { via: "email + student ID" },
+        ipAddress
+    });
+}
+
 module.exports = {
     isUniversityEmail,
     register,
     logIn,
-    logOut
+    logOut,
+    resetForgottenPassword
 };

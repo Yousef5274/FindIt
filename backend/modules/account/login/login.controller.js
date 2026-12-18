@@ -32,8 +32,18 @@ async function logOut(req, res) {
     });
 }
 
+async function forgotPassword(req, res) {
+    await loginManager.resetForgottenPassword(req.body, req.ip);
+
+    res.status(200).json({
+        success: true,
+        message: "Password changed. Sign in with your new password."
+    });
+}
+
 module.exports = {
     register,
     logIn,
-    logOut
+    logOut,
+    forgotPassword
 };

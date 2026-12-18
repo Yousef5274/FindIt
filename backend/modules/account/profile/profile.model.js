@@ -2,7 +2,7 @@
 const { query } = require("../../../shared/database");
 
 const OWN_COLUMNS = `
-    id, full_name, display_name, email, phone, avatar_url, faculty, role,
+    id, full_name, display_name, email, student_id, phone, avatar_url, faculty, role,
     is_verified, points, alert_mode, daily_digest, created_at`;
 
 async function findOwnProfile(userId) {
@@ -28,14 +28,16 @@ async function findPublicProfile(userId) {
     return result.rows[0] || null;
 }
 
-// changes: any of displayName, faculty, alertMode, dailyDigest (undefined = keep)
+// changes: any of displayName, faculty, alertMode, dailyDigest, studentId (undefined = keep)
+// The student ID is only ever filled in once (never replaced here).
 async function updateProfile(userId, changes) {
     const result = await query(
         `UPDATE users
          SET display_name = COALESCE($2, display_name),
              faculty      = COALESCE($3, faculty),
              alert_mode   = COALESCE($4, alert_mode),
-             daily_digest = COALESCE($5, daily_digest)
+             daily_digest = COALESCE($5, daily_digest),
+             student_id   = COALESCE(student_id, $6)
          WHERE id = $1 AND is_active = TRUE
          RETURNING ${OWN_COLUMNS}`,
         [
@@ -43,15 +45,26 @@ async function updateProfile(userId, changes) {
             changes.displayName ?? null,
             changes.faculty ?? null,
             changes.alertMode ?? null,
-            changes.dailyDigest ?? null
+            changes.dailyDigest ?? null,
+            changes.studentId ?? null
         ]
     );
 
     return result.rows[0] || null;
 }
 
+async function studentIdTaken(studentId, exceptUserId) {
+    const result = await query(
+        "SELECT 1 FROM users WHERE student_id = $1 AND id <> $2",
+        [studentId, exceptUserId]
+    );
+
+    return result.rows.length > 0;
+}
+
 module.exports = {
     findOwnProfile,
     findPublicProfile,
-    updateProfile
+    updateProfile,
+    studentIdTaken
 };

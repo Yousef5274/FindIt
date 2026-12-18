@@ -16,10 +16,11 @@ const domain = process.env.UNIVERSITY_EMAIL_DOMAIN || "aiu.edu.eg";
 const password = process.env.SEED_PASSWORD;
 
 const accounts = [
-    { key: "owner", fullName: "Sara Hassan", faculty: "Engineering", role: "student" },
-    { key: "finder", fullName: "Omar Khaled", faculty: "Computer Science", role: "student" },
-    { key: "guard", fullName: "Mostafa Adel", faculty: "Campus Security", role: "guard" },
-    { key: "supervisor", fullName: "Mona Ibrahim", faculty: "Campus Security", role: "supervisor" }
+    // demo student IDs (used by "Forgot password"); staff accounts have none
+    { key: "owner", fullName: "Sara Hassan", faculty: "Engineering", role: "student", studentId: "DEMO-OWNER" },
+    { key: "finder", fullName: "Omar Khaled", faculty: "Computer Science", role: "student", studentId: "DEMO-FINDER" },
+    { key: "guard", fullName: "Mostafa Adel", faculty: "Campus Security", role: "guard", studentId: null },
+    { key: "supervisor", fullName: "Mona Ibrahim", faculty: "Campus Security", role: "supervisor", studentId: null }
 ];
 
 const rewardItems = [
@@ -33,20 +34,21 @@ async function upsertAccount(client, account, passwordHash) {
     const displayName = account.fullName.split(" ")[0];
 
     const result = await client.query(
-        `INSERT INTO users (full_name, display_name, email, password_hash, faculty, role, is_verified)
-         VALUES ($1, $2, $3, $4, $5, $6, TRUE)
+        `INSERT INTO users (full_name, display_name, email, password_hash, faculty, role, student_id, is_verified)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE)
          ON CONFLICT (email) DO UPDATE
              SET full_name = EXCLUDED.full_name,
                  display_name = EXCLUDED.display_name,
                  password_hash = EXCLUDED.password_hash,
                  faculty = EXCLUDED.faculty,
                  role = EXCLUDED.role,
+                 student_id = EXCLUDED.student_id,
                  is_verified = TRUE,
                  is_active = TRUE,
                  failed_login_count = 0,
                  locked_until = NULL
          RETURNING id`,
-        [account.fullName, displayName, email, passwordHash, account.faculty, account.role]
+        [account.fullName, displayName, email, passwordHash, account.faculty, account.role, account.studentId]
     );
 
     return result.rows[0].id;
